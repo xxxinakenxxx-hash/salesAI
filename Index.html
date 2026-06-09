@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1d2733;
+        --muted: #66758a;
+        --line: #d8e0ea;
+        --surface: #ffffff;
+        --band: #f4f7fa;
+        --primary: #1a5d7a;
+        --primary-strong: #124258;
+        --accent: #d97706;
+        --danger: #b42318;
+        --ok: #067647;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: var(--band);
+        color: var(--ink);
+      }
+
+      button,
+      textarea {
+        font: inherit;
+      }
+
+      .app {
+        width: min(720px, 100%);
+        margin: 0 auto;
+        min-height: 100vh;
+        background: var(--surface);
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        padding: 14px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .title {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.35;
+      }
+
+      .userline {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      main {
+        padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+      }
+
+      .notice {
+        margin-bottom: 14px;
+        padding: 12px;
+        border-left: 4px solid var(--primary);
+        background: #eef7fb;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .notice.error {
+        border-left-color: var(--danger);
+        background: #fff1f0;
+        color: var(--danger);
+      }
+
+      .notice.success {
+        border-left-color: var(--ok);
+        background: #ecfdf3;
+      }
+
+      .voice-stage {
+        display: grid;
+        justify-items: center;
+        gap: 16px;
+        padding: 22px 0 20px;
+      }
+
+      .status {
+        min-height: 32px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #eef2f6;
+        color: var(--muted);
+        font-weight: 700;
+        font-size: 14px;
+      }
+
+      .status.recording {
+        background: #fff4e6;
+        color: var(--accent);
+      }
+
+      .mic-button {
+        width: min(58vw, 220px);
+        height: min(58vw, 220px);
+        min-width: 168px;
+        min-height: 168px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--primary);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        gap: 4px;
+        box-shadow: 0 18px 34px rgba(26, 93, 122, 0.28);
+        cursor: pointer;
+      }
+
+      .mic-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+
+      .mic-button.recording {
+        background: var(--accent);
+        box-shadow: 0 18px 34px rgba(217, 119, 6, 0.26);
+      }
+
+      .mic-mark {
+        width: 42px;
+        height: 64px;
+        border: 5px solid currentColor;
+        border-radius: 28px;
+        position: relative;
+      }
+
+      .mic-mark::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -24px;
+        width: 5px;
+        height: 22px;
+        background: currentColor;
+        transform: translateX(-50%);
+      }
+
+      .mic-mark::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -34px;
+        width: 44px;
+        height: 5px;
+        border-radius: 999px;
+        background: currentColor;
+        transform: translateX(-50%);
+      }
+
+      .mic-text {
+        margin-top: 32px;
+        font-weight: 800;
+        font-size: 20px;
+        letter-spacing: 0;
+      }
+
+      .split-action {
+        width: 100%;
+        min-height: 56px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      .split-action:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .transcript-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.4;
+      }
+
+      .counter {
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      textarea {
+        display: block;
+        width: 100%;
+        min-height: 170px;
+        margin-top: 8px;
+        resize: vertical;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        line-height: 1.65;
+        color: var(--ink);
+      }
+
+      textarea:focus {
+        outline: 3px solid #b8dbea;
+        border-color: var(--primary);
+      }
+
+      .fallback-row {
+        display: flex;
+        justify-content: flex-end;
+        margin: 8px 0 16px;
+      }
+
+      .text-button {
+        border: 0;
+        background: transparent;
+        color: var(--primary);
+        font-weight: 700;
+        cursor: pointer;
+        padding: 8px 0;
+      }
+
+      .result-summary {
+        display: grid;
+        gap: 4px;
+        margin-bottom: 14px;
+        padding: 16px;
+        background: #ecfdf3;
+        border-left: 4px solid var(--ok);
+      }
+
+      .result-count {
+        font-size: 30px;
+        font-weight: 900;
+        line-height: 1.1;
+      }
+
+      .result-label {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .result-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .result-item {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+        background: #fbfcfd;
+      }
+
+      .result-main {
+        display: grid;
+        gap: 4px;
+      }
+
+      .customer {
+        font-weight: 800;
+        font-size: 16px;
+      }
+
+      .theme {
+        color: var(--ink);
+        line-height: 1.5;
+      }
+
+      .todo {
+        margin-top: 8px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .tag {
+        display: inline-block;
+        width: fit-content;
+        margin-top: 8px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #e6f4ee;
+        color: #05603a;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .tag.warn {
+        background: #fff4e6;
+        color: #92400e;
+      }
+
+      .next-button {
+        width: 100%;
+        min-height: 56px;
+        margin-top: 16px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--primary);
+        color: white;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <h1 class="title">営業メモAI</h1>
+        <div id="userline" class="userline"></div>
+      </header>
+
+      <main>
+        <div id="notice" class="notice hidden"></div>
+
+        <section id="entry">
+          <div class="voice-stage">
+            <div id="recordingStatus" class="status">待機中</div>
+            <button id="micButton" class="mic-button" type="button" aria-label="音声入力を開始">
+              <span class="mic-mark" aria-hidden="true"></span>
+              <span id="micText" class="mic-text">話す</span>
+            </button>
+          </div>
+
+          <button id="submitButton" class="split-action" type="button" disabled>分割して保存</button>
+
+          <div class="transcript-head">
+            <h2 class="section-title">認識結果</h2>
+            <div id="counter" class="counter">0 / 2000</div>
+          </div>
+          <textarea id="memo" maxlength="2000"></textarea>
+          <div class="fallback-row">
+            <button id="clearButton" class="text-button" type="button">消去</button>
+          </div>
+        </section>
+
+        <section id="result" class="hidden">
+          <div class="result-summary">
+            <div id="resultCount" class="result-count">0件</div>
+            <div class="result-label">分割して保存しました</div>
+          </div>
+          <div id="resultList" class="result-list"></div>
+          <button id="nextButton" class="next-button" type="button">続けて話す</button>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const bootstrap = <?!= bootstrapJson ?>;
+      const state = {
+        recognition: null,
+        recording: false,
+        supported: false,
+        baseText: ''
+      };
+
+      const notice = document.getElementById('notice');
+      const userline = document.getElementById('userline');
+      const memo = document.getElementById('memo');
+      const counter = document.getElementById('counter');
+      const micButton = document.getElementById('micButton');
+      const micText = document.getElementById('micText');
+      const recordingStatus = document.getElementById('recordingStatus');
+      const submitButton = document.getElementById('submitButton');
+      const clearButton = document.getElementById('clearButton');
+      const entry = document.getElementById('entry');
+      const result = document.getElementById('result');
+      const resultCount = document.getElementById('resultCount');
+      const resultList = document.getElementById('resultList');
+      const nextButton = document.getElementById('nextButton');
+
+      initialize();
+
+      function initialize() {
+        if (!bootstrap.ok) {
+          showNotice(bootstrap.message, 'error');
+          entry.classList.add('hidden');
+          userline.textContent = 'ログイン確認が必要です';
+          return;
+        }
+        userline.textContent = `${bootstrap.user.name} / ${bootstrap.user.branchName} / ${bootstrap.user.email}`;
+        restoreDraft();
+        setupSpeechRecognition();
+        updateEntryState();
+        memo.addEventListener('input', () => {
+          localStorage.setItem('unsent_text', memo.value);
+          updateEntryState();
+        });
+        micButton.addEventListener('click', toggleMic);
+        submitButton.addEventListener('click', submitMemo);
+        clearButton.addEventListener('click', clearMemo);
+        nextButton.addEventListener('click', resetForNext);
+      }
+
+      function restoreDraft() {
+        const draft = localStorage.getItem('unsent_text');
+        if (draft) {
+          memo.value = draft;
+          showNotice('前回の未送信メモを復元しました。');
+        }
+      }
+
+      function setupSpeechRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          state.supported = false;
+          micButton.disabled = true;
+          recordingStatus.textContent = '音声入力不可';
+          showNotice('このブラウザでは音声入力を利用できません。', 'error');
+          return;
+        }
+        state.supported = true;
+        state.recognition = new SpeechRecognition();
+        state.recognition.lang = 'ja-JP';
+        state.recognition.interimResults = true;
+        state.recognition.continuous = true;
+
+        let finalText = '';
+        state.recognition.onstart = () => {
+          state.recording = true;
+          state.baseText = memo.value.replace(/\s*$/, '');
+          finalText = '';
+          micButton.classList.add('recording');
+          recordingStatus.classList.add('recording');
+          recordingStatus.textContent = '録音中';
+          micText.textContent = '停止';
+          hideNotice();
+        };
+        state.recognition.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i += 1) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalText += transcript;
+            } else {
+              interim += transcript;
+            }
+          }
+          memo.value = [state.baseText, finalText, interim].filter(Boolean).join(state.baseText ? '\n' : '');
+          localStorage.setItem('unsent_text', memo.value);
+          updateEntryState();
+        };
+        state.recognition.onerror = (event) => {
+          showNotice(`音声入力エラー: ${event.error}`, 'error');
+        };
+        state.recognition.onend = () => {
+          state.recording = false;
+          micButton.classList.remove('recording');
+          recordingStatus.classList.remove('recording');
+          recordingStatus.textContent = memo.value.trim() ? '認識済み' : '待機中';
+          micText.textContent = '話す';
+          updateEntryState();
+        };
+      }
+
+      function toggleMic() {
+        if (!state.supported) {
+          return;
+        }
+        if (state.recording) {
+          state.recognition.stop();
+          return;
+        }
+        state.recognition.start();
+      }
+
+      function submitMemo() {
+        const text = memo.value.trim();
+        if (!text) {
+          showNotice('商談内容がありません。', 'error');
+          return;
+        }
+        if (state.recording) {
+          state.recognition.stop();
+        }
+        setBusy(true);
+        recordingStatus.textContent = '記録中';
+        showNotice('AIが顧客と案件テーマで分割しています。');
+
+        google.script.run
+          .withSuccessHandler((response) => {
+            localStorage.removeItem('unsent_text');
+            showResult(response);
+          })
+          .withFailureHandler((error) => {
+            setBusy(false);
+            recordingStatus.textContent = '認識済み';
+            showNotice(error.message || '保存に失敗しました。入力内容は端末に残っています。', 'error');
+          })
+          .submitMemo({ text });
+      }
+
+      function showResult(response) {
+        entry.classList.add('hidden');
+        result.classList.remove('hidden');
+        hideNotice();
+        resultCount.textContent = `${response.count}件`;
+        resultList.innerHTML = '';
+        response.records.forEach((record) => {
+          const item = document.createElement('div');
+          item.className = 'result-item';
+          const tagClass = record.matchStatus === '未照合' ? 'tag warn' : 'tag';
+          item.innerHTML = `
+            <div class="result-main">
+              <div class="customer">${escapeHtml(record.customerName)}</div>
+              <div class="theme">${escapeHtml(record.theme)}</div>
+            </div>
+            ${record.todo ? `<div class="todo">宿題: ${escapeHtml(record.todo)}</div>` : ''}
+            <div class="${tagClass}">${escapeHtml(record.matchStatus)}</div>
+          `;
+          resultList.appendChild(item);
+        });
+      }
+
+      function resetForNext() {
+        memo.value = '';
+        updateEntryState();
+        setBusy(false);
+        recordingStatus.textContent = '待機中';
+        result.classList.add('hidden');
+        entry.classList.remove('hidden');
+        hideNotice();
+      }
+
+      function clearMemo() {
+        if (state.recording) {
+          state.recognition.stop();
+        }
+        memo.value = '';
+        localStorage.removeItem('unsent_text');
+        recordingStatus.textContent = '待機中';
+        updateEntryState();
+      }
+
+      function setBusy(isBusy) {
+        submitButton.disabled = isBusy || !memo.value.trim();
+        micButton.disabled = isBusy || !state.supported;
+        clearButton.disabled = isBusy;
+      }
+
+      function updateEntryState() {
+        counter.textContent = `${memo.value.length} / 2000`;
+        submitButton.disabled = !memo.value.trim();
+      }
+
+      function showNotice(message, type) {
+        notice.textContent = message;
+        notice.className = `notice${type ? ` ${type}` : ''}`;
+      }
+
+      function hideNotice() {
+        notice.className = 'notice hidden';
+        notice.textContent = '';
+      }
+
+      function escapeHtml(value) {
+        return String(value || '').replace(/[&<>"']/g, (char) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        }[char]));
+      }
+    </script>
+  </body>
+</html>
